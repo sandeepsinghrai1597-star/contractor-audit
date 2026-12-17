@@ -1,0 +1,1059 @@
+{
+  "1": {
+    "class_type": "UnetLoaderGGUF",
+    "inputs": {
+      "unet_name": "Wan2.2-I2V-A14B-HighNoise-Q4_K_M.gguf"
+    }
+  },
+  "2": {
+    "class_type": "UnetLoaderGGUF",
+    "inputs": {
+      "unet_name": "Wan2.2-I2V-A14B-LowNoise-Q4_K_M.gguf"
+    }
+  },
+  "3": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "wan2.2_i2v_A14b_high_noise_lora_rank64_lightx2v_4step_1022.safetensors",
+      "strength_model": 1.0
+    }
+  },
+  "4": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "2",
+        0
+      ],
+      "lora_name": "wan2.2_i2v_A14b_low_noise_lora_rank64_lightx2v_4step_1022.safetensors",
+      "strength_model": 1.0
+    }
+  },
+  "5": {
+    "class_type": "ModelSamplingSD3",
+    "inputs": {
+      "shift": 5.0,
+      "model": [
+        "3",
+        0
+      ]
+    }
+  },
+  "6": {
+    "class_type": "ModelSamplingSD3",
+    "inputs": {
+      "shift": 5.0,
+      "model": [
+        "4",
+        0
+      ]
+    }
+  },
+  "7": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+      "type": "wan",
+      "device": "cpu"
+    }
+  },
+  "8": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "wan_2.1_vae.safetensors"
+    }
+  },
+  "10": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "blurry, low quality, worst quality, jpeg artifacts, distorted face, deformed hands, extra fingers, flicker, static frame, watermark, text, subtitles, overexposed, morphing, duplicate subject",
+      "clip": [
+        "7",
+        0
+      ]
+    }
+  },
+  "11": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    }
+  },
+  "g0_p": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "A golden retriever runs across a sunlit beach toward the camera, cinematic, shallow depth of field",
+      "clip": [
+        "7",
+        0
+      ]
+    }
+  },
+  "g0_i": {
+    "class_type": "WanImageToVideo",
+    "inputs": {
+      "positive": [
+        "g0_p",
+        0
+      ],
+      "negative": [
+        "10",
+        0
+      ],
+      "vae": [
+        "8",
+        0
+      ],
+      "width": 832,
+      "height": 480,
+      "length": 81,
+      "batch_size": 1,
+      "start_image": [
+        "11",
+        0
+      ]
+    }
+  },
+  "g0_h": {
+    "class_type": "KSamplerAdvanced",
+    "inputs": {
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "noise_seed": 1,
+      "model": [
+        "5",
+        0
+      ],
+      "add_noise": "enable",
+      "positive": [
+        "g0_i",
+        0
+      ],
+      "negative": [
+        "g0_i",
+        1
+      ],
+      "latent_image": [
+        "g0_i",
+        2
+      ],
+      "start_at_step": 0,
+      "end_at_step": 2,
+      "return_with_leftover_noise": "enable"
+    }
+  },
+  "g0_l": {
+    "class_type": "KSamplerAdvanced",
+    "inputs": {
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "noise_seed": 1,
+      "model": [
+        "6",
+        0
+      ],
+      "add_noise": "disable",
+      "positive": [
+        "g0_i",
+        0
+      ],
+      "negative": [
+        "g0_i",
+        1
+      ],
+      "latent_image": [
+        "g0_h",
+        0
+      ],
+      "start_at_step": 2,
+      "end_at_step": 10000,
+      "return_with_leftover_noise": "disable"
+    }
+  },
+  "g0_d": {
+    "class_type": "VAEDecodeTiled",
+    "inputs": {
+      "samples": [
+        "g0_l",
+        0
+      ],
+      "vae": [
+        "8",
+        0
+      ],
+      "tile_size": 512,
+      "overlap": 64,
+      "temporal_size": 64,
+      "temporal_overlap": 8
+    }
+  },
+  "g0_c": {
+    "class_type": "ColorMatch",
+    "inputs": {
+      "image_ref": [
+        "11",
+        0
+      ],
+      "image_target": [
+        "g0_d",
+        0
+      ],
+      "method": "mkl",
+      "strength": 0.6,
+      "multithread": true
+    }
+  },
+  "g0_last": {
+    "class_type": "ImageFromBatch",
+    "inputs": {
+      "image": [
+        "g0_c",
+        0
+      ],
+      "batch_index": -1,
+      "length": 1
+    }
+  },
+  "g1_p": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "The dog slows down and sniffs the wet sand, waves rolling in behind",
+      "clip": [
+        "7",
+        0
+      ]
+    }
+  },
+  "g1_i": {
+    "class_type": "WanImageToVideo",
+    "inputs": {
+      "positive": [
+        "g1_p",
+        0
+      ],
+      "negative": [
+        "10",
+        0
+      ],
+      "vae": [
+        "8",
+        0
+      ],
+      "width": 832,
+      "height": 480,
+      "length": 81,
+      "batch_size": 1,
+      "start_image": [
+        "g0_last",
+        0
+      ]
+    }
+  },
+  "g1_h": {
+    "class_type": "KSamplerAdvanced",
+    "inputs": {
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "noise_seed": 2,
+      "model": [
+        "5",
+        0
+      ],
+      "add_noise": "enable",
+      "positive": [
+        "g1_i",
+        0
+      ],
+      "negative": [
+        "g1_i",
+        1
+      ],
+      "latent_image": [
+        "g1_i",
+        2
+      ],
+      "start_at_step": 0,
+      "end_at_step": 2,
+      "return_with_leftover_noise": "enable"
+    }
+  },
+  "g1_l": {
+    "class_type": "KSamplerAdvanced",
+    "inputs": {
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "noise_seed": 2,
+      "model": [
+        "6",
+        0
+      ],
+      "add_noise": "disable",
+      "positive": [
+        "g1_i",
+        0
+      ],
+      "negative": [
+        "g1_i",
+        1
+      ],
+      "latent_image": [
+        "g1_h",
+        0
+      ],
+      "start_at_step": 2,
+      "end_at_step": 10000,
+      "return_with_leftover_noise": "disable"
+    }
+  },
+  "g1_d": {
+    "class_type": "VAEDecodeTiled",
+    "inputs": {
+      "samples": [
+        "g1_l",
+        0
+      ],
+      "vae": [
+        "8",
+        0
+      ],
+      "tile_size": 512,
+      "overlap": 64,
+      "temporal_size": 64,
+      "temporal_overlap": 8
+    }
+  },
+  "g1_c": {
+    "class_type": "ColorMatch",
+    "inputs": {
+      "image_ref": [
+        "11",
+        0
+      ],
+      "image_target": [
+        "g1_d",
+        0
+      ],
+      "method": "mkl",
+      "strength": 0.6,
+      "multithread": true
+    }
+  },
+  "g1_last": {
+    "class_type": "ImageFromBatch",
+    "inputs": {
+      "image": [
+        "g1_c",
+        0
+      ],
+      "batch_index": -1,
+      "length": 1
+    }
+  },
+  "g1_trim": {
+    "class_type": "ImageFromBatch",
+    "inputs": {
+      "image": [
+        "g1_c",
+        0
+      ],
+      "batch_index": 1,
+      "length": 80
+    }
+  },
+  "g1_cat": {
+    "class_type": "ImageBatch",
+    "inputs": {
+      "image1": [
+        "g0_c",
+        0
+      ],
+      "image2": [
+        "g1_trim",
+        0
+      ]
+    }
+  },
+  "g2_p": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "The dog picks up a stick and trots along the shoreline",
+      "clip": [
+        "7",
+        0
+      ]
+    }
+  },
+  "g2_i": {
+    "class_type": "WanImageToVideo",
+    "inputs": {
+      "positive": [
+        "g2_p",
+        0
+      ],
+      "negative": [
+        "10",
+        0
+      ],
+      "vae": [
+        "8",
+        0
+      ],
+      "width": 832,
+      "height": 480,
+      "length": 81,
+      "batch_size": 1,
+      "start_image": [
+        "g1_last",
+        0
+      ]
+    }
+  },
+  "g2_h": {
+    "class_type": "KSamplerAdvanced",
+    "inputs": {
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "noise_seed": 3,
+      "model": [
+        "5",
+        0
+      ],
+      "add_noise": "enable",
+      "positive": [
+        "g2_i",
+        0
+      ],
+      "negative": [
+        "g2_i",
+        1
+      ],
+      "latent_image": [
+        "g2_i",
+        2
+      ],
+      "start_at_step": 0,
+      "end_at_step": 2,
+      "return_with_leftover_noise": "enable"
+    }
+  },
+  "g2_l": {
+    "class_type": "KSamplerAdvanced",
+    "inputs": {
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "noise_seed": 3,
+      "model": [
+        "6",
+        0
+      ],
+      "add_noise": "disable",
+      "positive": [
+        "g2_i",
+        0
+      ],
+      "negative": [
+        "g2_i",
+        1
+      ],
+      "latent_image": [
+        "g2_h",
+        0
+      ],
+      "start_at_step": 2,
+      "end_at_step": 10000,
+      "return_with_leftover_noise": "disable"
+    }
+  },
+  "g2_d": {
+    "class_type": "VAEDecodeTiled",
+    "inputs": {
+      "samples": [
+        "g2_l",
+        0
+      ],
+      "vae": [
+        "8",
+        0
+      ],
+      "tile_size": 512,
+      "overlap": 64,
+      "temporal_size": 64,
+      "temporal_overlap": 8
+    }
+  },
+  "g2_c": {
+    "class_type": "ColorMatch",
+    "inputs": {
+      "image_ref": [
+        "11",
+        0
+      ],
+      "image_target": [
+        "g2_d",
+        0
+      ],
+      "method": "mkl",
+      "strength": 0.6,
+      "multithread": true
+    }
+  },
+  "g2_last": {
+    "class_type": "ImageFromBatch",
+    "inputs": {
+      "image": [
+        "g2_c",
+        0
+      ],
+      "batch_index": -1,
+      "length": 1
+    }
+  },
+  "g2_trim": {
+    "class_type": "ImageFromBatch",
+    "inputs": {
+      "image": [
+        "g2_c",
+        0
+      ],
+      "batch_index": 1,
+      "length": 80
+    }
+  },
+  "g2_cat": {
+    "class_type": "ImageBatch",
+    "inputs": {
+      "image1": [
+        "g1_cat",
+        0
+      ],
+      "image2": [
+        "g2_trim",
+        0
+      ]
+    }
+  },
+  "g3_p": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "The dog shakes water off its fur in slow motion, droplets sparkling",
+      "clip": [
+        "7",
+        0
+      ]
+    }
+  },
+  "g3_i": {
+    "class_type": "WanImageToVideo",
+    "inputs": {
+      "positive": [
+        "g3_p",
+        0
+      ],
+      "negative": [
+        "10",
+        0
+      ],
+      "vae": [
+        "8",
+        0
+      ],
+      "width": 832,
+      "height": 480,
+      "length": 81,
+      "batch_size": 1,
+      "start_image": [
+        "g2_last",
+        0
+      ]
+    }
+  },
+  "g3_h": {
+    "class_type": "KSamplerAdvanced",
+    "inputs": {
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "noise_seed": 4,
+      "model": [
+        "5",
+        0
+      ],
+      "add_noise": "enable",
+      "positive": [
+        "g3_i",
+        0
+      ],
+      "negative": [
+        "g3_i",
+        1
+      ],
+      "latent_image": [
+        "g3_i",
+        2
+      ],
+      "start_at_step": 0,
+      "end_at_step": 2,
+      "return_with_leftover_noise": "enable"
+    }
+  },
+  "g3_l": {
+    "class_type": "KSamplerAdvanced",
+    "inputs": {
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "noise_seed": 4,
+      "model": [
+        "6",
+        0
+      ],
+      "add_noise": "disable",
+      "positive": [
+        "g3_i",
+        0
+      ],
+      "negative": [
+        "g3_i",
+        1
+      ],
+      "latent_image": [
+        "g3_h",
+        0
+      ],
+      "start_at_step": 2,
+      "end_at_step": 10000,
+      "return_with_leftover_noise": "disable"
+    }
+  },
+  "g3_d": {
+    "class_type": "VAEDecodeTiled",
+    "inputs": {
+      "samples": [
+        "g3_l",
+        0
+      ],
+      "vae": [
+        "8",
+        0
+      ],
+      "tile_size": 512,
+      "overlap": 64,
+      "temporal_size": 64,
+      "temporal_overlap": 8
+    }
+  },
+  "g3_c": {
+    "class_type": "ColorMatch",
+    "inputs": {
+      "image_ref": [
+        "11",
+        0
+      ],
+      "image_target": [
+        "g3_d",
+        0
+      ],
+      "method": "mkl",
+      "strength": 0.6,
+      "multithread": true
+    }
+  },
+  "g3_last": {
+    "class_type": "ImageFromBatch",
+    "inputs": {
+      "image": [
+        "g3_c",
+        0
+      ],
+      "batch_index": -1,
+      "length": 1
+    }
+  },
+  "g3_trim": {
+    "class_type": "ImageFromBatch",
+    "inputs": {
+      "image": [
+        "g3_c",
+        0
+      ],
+      "batch_index": 1,
+      "length": 80
+    }
+  },
+  "g3_cat": {
+    "class_type": "ImageBatch",
+    "inputs": {
+      "image1": [
+        "g2_cat",
+        0
+      ],
+      "image2": [
+        "g3_trim",
+        0
+      ]
+    }
+  },
+  "g4_p": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "The dog sits and looks at the sunset, tail wagging",
+      "clip": [
+        "7",
+        0
+      ]
+    }
+  },
+  "g4_i": {
+    "class_type": "WanImageToVideo",
+    "inputs": {
+      "positive": [
+        "g4_p",
+        0
+      ],
+      "negative": [
+        "10",
+        0
+      ],
+      "vae": [
+        "8",
+        0
+      ],
+      "width": 832,
+      "height": 480,
+      "length": 81,
+      "batch_size": 1,
+      "start_image": [
+        "g3_last",
+        0
+      ]
+    }
+  },
+  "g4_h": {
+    "class_type": "KSamplerAdvanced",
+    "inputs": {
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "noise_seed": 5,
+      "model": [
+        "5",
+        0
+      ],
+      "add_noise": "enable",
+      "positive": [
+        "g4_i",
+        0
+      ],
+      "negative": [
+        "g4_i",
+        1
+      ],
+      "latent_image": [
+        "g4_i",
+        2
+      ],
+      "start_at_step": 0,
+      "end_at_step": 2,
+      "return_with_leftover_noise": "enable"
+    }
+  },
+  "g4_l": {
+    "class_type": "KSamplerAdvanced",
+    "inputs": {
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "noise_seed": 5,
+      "model": [
+        "6",
+        0
+      ],
+      "add_noise": "disable",
+      "positive": [
+        "g4_i",
+        0
+      ],
+      "negative": [
+        "g4_i",
+        1
+      ],
+      "latent_image": [
+        "g4_h",
+        0
+      ],
+      "start_at_step": 2,
+      "end_at_step": 10000,
+      "return_with_leftover_noise": "disable"
+    }
+  },
+  "g4_d": {
+    "class_type": "VAEDecodeTiled",
+    "inputs": {
+      "samples": [
+        "g4_l",
+        0
+      ],
+      "vae": [
+        "8",
+        0
+      ],
+      "tile_size": 512,
+      "overlap": 64,
+      "temporal_size": 64,
+      "temporal_overlap": 8
+    }
+  },
+  "g4_c": {
+    "class_type": "ColorMatch",
+    "inputs": {
+      "image_ref": [
+        "11",
+        0
+      ],
+      "image_target": [
+        "g4_d",
+        0
+      ],
+      "method": "mkl",
+      "strength": 0.6,
+      "multithread": true
+    }
+  },
+  "g4_last": {
+    "class_type": "ImageFromBatch",
+    "inputs": {
+      "image": [
+        "g4_c",
+        0
+      ],
+      "batch_index": -1,
+      "length": 1
+    }
+  },
+  "g4_trim": {
+    "class_type": "ImageFromBatch",
+    "inputs": {
+      "image": [
+        "g4_c",
+        0
+      ],
+      "batch_index": 1,
+      "length": 80
+    }
+  },
+  "g4_cat": {
+    "class_type": "ImageBatch",
+    "inputs": {
+      "image1": [
+        "g3_cat",
+        0
+      ],
+      "image2": [
+        "g4_trim",
+        0
+      ]
+    }
+  },
+  "g5_p": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "Camera slowly pulls back to a wide shot of the beach at golden hour",
+      "clip": [
+        "7",
+        0
+      ]
+    }
+  },
+  "g5_i": {
+    "class_type": "WanImageToVideo",
+    "inputs": {
+      "positive": [
+        "g5_p",
+        0
+      ],
+      "negative": [
+        "10",
+        0
+      ],
+      "vae": [
+        "8",
+        0
+      ],
+      "width": 832,
+      "height": 480,
+      "length": 81,
+      "batch_size": 1,
+      "start_image": [
+        "g4_last",
+        0
+      ]
+    }
+  },
+  "g5_h": {
+    "class_type": "KSamplerAdvanced",
+    "inputs": {
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "noise_seed": 6,
+      "model": [
+        "5",
+        0
+      ],
+      "add_noise": "enable",
+      "positive": [
+        "g5_i",
+        0
+      ],
+      "negative": [
+        "g5_i",
+        1
+      ],
+      "latent_image": [
+        "g5_i",
+        2
+      ],
+      "start_at_step": 0,
+      "end_at_step": 2,
+      "return_with_leftover_noise": "enable"
+    }
+  },
+  "g5_l": {
+    "class_type": "KSamplerAdvanced",
+    "inputs": {
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "noise_seed": 6,
+      "model": [
+        "6",
+        0
+      ],
+      "add_noise": "disable",
+      "positive": [
+        "g5_i",
+        0
+      ],
+      "negative": [
+        "g5_i",
+        1
+      ],
+      "latent_image": [
+        "g5_h",
+        0
+      ],
+      "start_at_step": 2,
+      "end_at_step": 10000,
+      "return_with_leftover_noise": "disable"
+    }
+  },
+  "g5_d": {
+    "class_type": "VAEDecodeTiled",
+    "inputs": {
+      "samples": [
+        "g5_l",
+        0
+      ],
+      "vae": [
+        "8",
+        0
+      ],
+      "tile_size": 512,
+      "overlap": 64,
+      "temporal_size": 64,
+      "temporal_overlap": 8
+    }
+  },
+  "g5_c": {
+    "class_type": "ColorMatch",
+    "inputs": {
+      "image_ref": [
+        "11",
+        0
+      ],
+      "image_target": [
+        "g5_d",
+        0
+      ],
+      "method": "mkl",
+      "strength": 0.6,
+      "multithread": true
+    }
+  },
+  "g5_last": {
+    "class_type": "ImageFromBatch",
+    "inputs": {
+      "image": [
+        "g5_c",
+        0
+      ],
+      "batch_index": -1,
+      "length": 1
+    }
+  },
+  "g5_trim": {
+    "class_type": "ImageFromBatch",
+    "inputs": {
+      "image": [
+        "g5_c",
+        0
+      ],
+      "batch_index": 1,
+      "length": 80
+    }
+  },
+  "g5_cat": {
+    "class_type": "ImageBatch",
+    "inputs": {
+      "image1": [
+        "g4_cat",
+        0
+      ],
+      "image2": [
+        "g5_trim",
+        0
+      ]
+    }
+  },
+  "out": {
+    "class_type": "VHS_VideoCombine",
+    "inputs": {
+      "images": [
+        "g5_cat",
+        0
+      ],
+      "frame_rate": 16,
+      "loop_count": 0,
+      "filename_prefix": "long_chain",
+      "format": "video/h264-mp4",
+      "pingpong": false,
+      "save_output": true,
+      "pix_fmt": "yuv420p",
+      "crf": 14,
+      "save_metadata": true,
+      "trim_to_audio": false
+    }
+  }
+}

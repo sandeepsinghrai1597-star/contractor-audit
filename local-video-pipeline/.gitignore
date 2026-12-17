@@ -1,0 +1,6 @@
+work/
+output/
+pipeline_config.json
+sfx_library/*
+!sfx_library/README.md
+__pycache__/
